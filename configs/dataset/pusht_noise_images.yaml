@@ -1,0 +1,21 @@
+# DINO-WM's PushT release with its frames, read by hrl/utils/pusht_image_dataset.py.
+format: dinowm_pusht_images
+# Names the run directory: outputs/<name>/Jepadynamics/<hash>.
+name: pusht_noise
+# The unzipped `pusht_noise` folder of DINO-WM's release (https://osf.io/bmw48).
+path: ${oc.env:DATASET_DIR,data}/pusht_noise
+# As in configs/dataset/pusht_noise.yaml.
+action_scale: 100.0
+frameskip: 1
+max_train_episodes: null
+
+# Frames are resized to image_size x image_size.
+image_size: 64
+# Consecutive frames per model input, oldest first along channels.
+frame_stack: 3
+
+# Where the decoded frames are cached (null: <path>/image_cache), how many processes
+# decode them, and whether the cache is loaded into memory instead of memory-mapped.
+cache_dir: null
+decode_workers: 8
+in_memory: false

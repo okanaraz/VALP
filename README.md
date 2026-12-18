@@ -23,66 +23,79 @@ each goal by planning primitive actions through a learned latent world model, re
 every step. Coupling value-based representation learning with model-based planning separates
 learning what to aim for from how to get there.
 
-This branch has VALP on the ant mazes (AntMaze, AntFourRooms, AntPush, AntFall) and the
-goal-representation transfer experiments. Car parking is on the
-[`carpark`](../../tree/carpark) branch and PushT on [`pusht`](../../tree/pusht).
+This branch has VALP and VALP-WM on PushT, from state and from pixels. VALP learns its latent
+world model online; VALP-WM plans in a world model pretrained offline on DINO-WM's PushT data
+and kept frozen. The ant experiments are on [`main`](../../tree/main) and car parking on
+[`carpark`](../../tree/carpark).
 
 ## Installation
 
-The ant tasks run on old `gym`, `mujoco-py` and MuJoCo 2.0, which `pip` alone cannot build. The
-setup script fetches MuJoCo 2.0, builds `mujoco-py` and installs this repo into a conda env:
+```bash
+pip install -r requirements.txt
+pip install -e .
+```
+
+The RL runs need no data. Pretraining a world model needs DINO-WM's PushT release
+([osf.io/bmw48](https://osf.io/bmw48), the `pusht_noise` folder):
 
 ```bash
-scripts/setup_env.sh
-conda activate valp
+export DATASET_DIR=/path/to/dino_wm        # contains pusht_noise/
 ```
 
 ## Training
 
+The defaults are the paper's settings: 1M environment steps, and success is the block within
+10 px and 10° of the target, or 95% of the target area covered.
+
 ```bash
-python scripts/train.py                                  # AntMaze (U-maze), dense reward
-python scripts/train.py env_name=AntPush-v1 reward_type=sparse
-python scripts/train.py env_name=AntFall-v1 image_input=True
+python scripts/train.py algo=valp                    # VALP from state
+python scripts/train.py algo=valp_pixels             # VALP from pixels
+
+python scripts/pretrain_dynamics.py output_dir=outputs/wm-state
+python scripts/train.py algo=valp_wm algo.state_dynamics_path=outputs/wm-state
+
+python scripts/pretrain_dynamics.py --config-name pretrain_jepa output_dir=outputs/wm-jepa
+python scripts/train.py algo=valp_wm_pixels algo.jepa_dynamics_path=outputs/wm-jepa
 ```
 
-Settings in `configs/config.yaml` and `configs/algo/valp.yaml` (with an `algo.` prefix, e.g.
-`algo.horizon=15`) can be overridden on the command line in the same way, for example `seed=0`,
-`total_steps=1000000` or `use_wandb=False`. Every evaluation is run on the training goal
-distribution and on the map's fixed goal. The paper's main results use the fixed goal
-(`eval/success_rate_fixed`); the random-goal rate (`eval/success_rate`) is also reported in its
-appendix.
+Settings in `configs/` can be overridden on the command line in the same way (`--config-name`
+has to come first). Evaluation runs on gym-pusht's fixed target and logs `eval/success_rate`.
 
-To reproduce the paper's experiments (benchmarks, transfer, and the horizon and goal-dimension
-ablations), run them by name from `experiments/paper.txt`:
+The paper's JEPA world model (`wm-jepa`) was trained with an auxiliary linear state-prediction
+loss (`state_weight`, `state_pred_weight` 1); the config default is 0. The paper's runs are
+listed in `experiments/paper.txt` and run by name:
 
 ```bash
 python scripts/paper.py list
-python scripts/paper.py run maze-large-valp --seed 0
-python scripts/paper.py run rumaze-valp --seed 0         # transfer from maze-dense-valp's run
+python scripts/paper.py run pusht-state-valp --seed 0
+python scripts/paper.py run wm-state                       # then pusht-state-valp_wm plans in it
+python scripts/paper.py run pusht-state-valp_wm --seed 0
 ```
 
 ## Trained models
 
 Trained models are on the Hugging Face Hub at
-[okanaraz/VALP](https://huggingface.co/okanaraz/VALP): `antmaze`, `antfourrooms`, `antpush` and
-`antfall` with dense, sparse, image and large settings, the horizon and goal-dimension ablations
-on Large AntMaze, and the two transfer models, each with a checkpoint every 1M environment
-steps. The model card describes the files and how to load them.
+[okanaraz/VALP](https://huggingface.co/okanaraz/VALP): `pusht-state`, `pusht-image`,
+`pusht-state-wm` and `pusht-image-wm`, each with a checkpoint every 200k environment steps, and
+the two pretrained world models, which can stand in for pretraining:
+
+```bash
+hf download okanaraz/VALP --include "pretrained_world_models/*" --local-dir hf
+python scripts/paper.py run pusht-state-valp_wm --seed 0 --wm hf/pretrained_world_models/pusht-state-dynamics
+python scripts/paper.py run pusht-pixels-valp_wm --seed 0 --wm hf/pretrained_world_models/pusht-jepa
+```
 
 ## Repository structure
 
 ```
-configs/          config.yaml (run and environment settings) and algo/valp.yaml
-hrl/algo/         VALP and its iCEM planner (valp.py), high level (latent_sac.py), transfer
-hrl/envs/         the ant mazes and their Gymnasium adapter (maze.py)
-hrl/trainer/      off-policy training loop and evaluation
-hrl/utils/        replay buffers and vector-env helpers
-scripts/          train.py, paper.py (paper experiments), setup_env.sh
+configs/          config.yaml (RL), pretrain_dynamics.yaml / pretrain_jepa.yaml, algo/,
+                  dynamics/ and dataset/
+hrl/algo/         VALP (valp.py), its high levels and the state and JEPA world models
+hrl/envs/         PushTGoal-v0 (pusht.py) and the frozen JEPA encoding of frames
+hrl/trainer/      RL training loop and the world-model pretraining loops
+hrl/utils/        replay buffers (incl. the pixel frame ring) and the PushT datasets
+scripts/          train.py, pretrain_dynamics.py, paper.py (paper experiments)
 ```
-
-The environment code in `hrl/envs/` is adapted from
-[LESSON](https://github.com/SiyuanLee/LESSON) (`goal_env/mujoco`), itself based on rllab's maze
-environments.
 
 ## Citation
 

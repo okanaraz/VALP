@@ -1,0 +1,20 @@
+# VALP from pixels: valp.yaml with every env observing its last 3 rendered 64 px
+# frames, and a convolutional encoder trained online.
+defaults:
+  - valp
+  - _self_
+
+done_head: False
+high_target_entropy: null
+goal_repr_min_std: 0.0
+goal_repr_scale: 3.0
+
+pixel_obs: True
+pixel_image_size: 64
+pixel_frame_stack: 3
+pixel_encoder_channels: [32, 64, 128, 256]
+pixel_frameskip: ${pusht_frameskip}
+
+# Both levels share one ring of low_buffer_size frames.
+low_buffer_size: 1_000_000
+high_buffer_size: 300_000

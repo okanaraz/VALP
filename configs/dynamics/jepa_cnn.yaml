@@ -1,0 +1,36 @@
+_target_: hrl.algo.JEPADynamics
+
+# Filled in by scripts/pretrain_dynamics.py: 2 * dataset.frameskip.
+act_dim:
+
+latent_dim: 16
+# Stride-2 4x4 convolutions (GroupNorm, Mish).
+encoder_channels: [32, 64, 128, 256]
+# Residual MLP predictor.
+predictor_hidden_dims: [1024, 1024, 1024, 1024, 1024, 1024]
+lr: 3e-4
+weight_decay: 0.0
+gradient_clip_val: 1.0
+# Cosine decay to lr * lr_final_frac over this many steps (the run's total_steps);
+# null keeps lr constant.
+lr_decay_steps: ${total_steps}
+lr_final_frac: 0.05
+# Model steps per training window, rolled open-loop from the first frame stack's
+# embedding; step k weighs rollout_discount**k (normalized).
+rollout_horizon: 10
+rollout_discount: 0.9
+
+# The prediction targets come from an EMA of the encoder; 0 makes it a stop-gradient
+# copy of the online encoder.
+ema_decay: 0.99
+# VICReg terms on the online embeddings: var hinges each dimension's batch std at
+# var_target; cov penalizes the off-diagonal covariance.
+var_weight: 0.0
+cov_weight: 0.04
+var_target: 1.0
+# Auxiliary state supervision: a linear head on the online embeddings fit to the
+# frames' states (state_weight), and the same head on the predictor's rollout
+# (state_pred_weight, needs state_weight > 0). Off by default; the paper's JEPA model
+# (experiments/paper.txt, wm-jepa) used 1.0 for both.
+state_weight: 0.0
+state_pred_weight: 0.0

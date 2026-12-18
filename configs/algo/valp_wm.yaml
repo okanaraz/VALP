@@ -1,0 +1,21 @@
+# VALP-WM from state: the high level reads the standardized state, and the planner
+# rolls a state-space world model, pretrained offline and kept frozen. Everything not
+# set here is valp.yaml's.
+#
+#   python scripts/pretrain_dynamics.py output_dir=outputs/wm-state
+#   python scripts/train.py algo=valp_wm algo.state_dynamics_path=outputs/wm-state
+defaults:
+  - valp
+  - _self_
+
+horizon: 10
+subgoal_dim: 8
+goal_repr_var_momentum: null
+
+# The pretraining run directory (combined.yaml and checkpoints/). Required.
+state_dynamics_path: ???
+# null takes its latest checkpoint.
+state_dynamics_step:
+# Checked against the pretraining run's dataset settings.
+state_dynamics_frameskip: ${pusht_frameskip}
+state_dynamics_action_scale: ${pusht_action_scale}

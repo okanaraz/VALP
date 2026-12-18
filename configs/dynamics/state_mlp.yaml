@@ -1,0 +1,17 @@
+_target_: hrl.algo.StateDynamics
+
+# Filled in by scripts/pretrain_dynamics.py from the dataset's layout.
+obs_dim:
+act_dim:
+# (sin, cos) feature pairs put back on the unit circle after every step. Null takes
+# the dataset's own (the block angle).
+angle_pairs:
+
+hidden_dims: [512, 512, 512, 512]
+lr: 3e-4
+weight_decay: 0.0
+gradient_clip_val: 1.0
+# Model steps per training window, rolled open-loop; step k weighs
+# rollout_discount**k (normalized).
+rollout_horizon: 1
+rollout_discount: 0.9
