@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- VALP: a path executed through subgoals, then planned toward the goal -->
+  <rect width="64" height="64" rx="14" fill="#2a78d6"/>
+  <path d="M10 51 C 17 53, 20 47, 23 42 C 27 35, 30 32, 35 30" fill="none" stroke="#fff"
+        stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M35 30 L 44.5 20.5" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round"
+        stroke-dasharray="0.1 6.6"/>
+  <circle cx="23" cy="42" r="6" fill="#fff"/>
+  <circle cx="35" cy="30" r="6" fill="#fff"/>
+  <circle cx="49.5" cy="15.5" r="7.2" fill="none" stroke="#8ff0c0" stroke-width="4.6"/>
+</svg>

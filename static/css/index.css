@@ -1,0 +1,155 @@
+:root {
+  --ink: #1d2433;
+  --muted: #5b6475;
+  --line: #e3e7ee;
+  --soft: #f5f7fa;
+  --accent: #2459d6;
+  --accent-soft: #e8efff;
+  --ok: #138a4b;
+  --fail: #b3261e;
+  --radius: 10px;
+}
+
+body {
+  font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+
+.title, .navbar-item.brand { font-family: 'Google Sans', 'Noto Sans', sans-serif; }
+
+/* ---- nav + hero -------------------------------------------------------------- */
+.navbar { border-bottom: 1px solid var(--line); }
+.navbar .brand { font-weight: 700; letter-spacing: 0.02em; color: var(--accent); }
+.navbar-item { font-size: 0.95rem; }
+
+.paper-hero .hero-body { padding: 3.5rem 1.5rem 1.5rem; }
+.venue {
+  display: inline-block; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em;
+  color: var(--accent); background: var(--accent-soft); border-radius: 999px;
+  padding: 0.2rem 0.8rem; margin-bottom: 1rem;
+}
+.publication-title { font-size: 2.4rem !important; line-height: 1.2; margin-bottom: 1rem !important; }
+.publication-authors, .publication-affiliation { color: var(--muted); }
+.publication-authors { color: var(--ink); }
+.publication-authors a { color: var(--accent); }
+.author-block { display: inline-block; margin: 0 0.3rem; }
+.publication-notes { color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem; }
+.publication-links .button[aria-disabled="true"] { opacity: 0.45; cursor: default; pointer-events: none; }
+.publication-links { margin-top: 1.2rem; display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+.publication-links .button { border-radius: 999px; }
+
+/* ---- sections ---------------------------------------------------------------- */
+.section { padding: 2.5rem 1.5rem; }
+.section-band { background: var(--soft); }
+.section-title { margin-bottom: 1.2rem !important; }
+.subsection-title { margin-top: 0.4rem !important; margin-bottom: 0.6rem !important; }
+.section-copy { color: var(--muted); max-width: 52rem; margin: 0 auto 1.2rem; text-align: center; }
+.result-group { margin-bottom: 3.5rem; scroll-margin-top: 4rem; }
+.result-group:last-child { margin-bottom: 0; }
+
+/* placeholders: anything the paper still has to provide */
+.placeholder {
+  border: 2px dashed #c4cbd8; border-radius: var(--radius); color: var(--muted);
+  background: repeating-linear-gradient(45deg, #fafbfc, #fafbfc 12px, #f3f5f8 12px, #f3f5f8 24px);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 1rem; font-size: 0.95rem;
+}
+.placeholder.teaser { aspect-ratio: 16 / 7; }
+.placeholder.figure { aspect-ratio: 16 / 6; }
+.placeholder-inline { color: var(--muted); font-style: italic; }
+
+/* ---- explorer ------------------------------------------------------------------ */
+.explorer {
+  min-width: 0; max-width: 100%; overflow: hidden;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 1rem 1.1rem 1.2rem;
+}
+.explorer-bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-bottom: 0.8rem; }
+.env-tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+.env-tab {
+  border: 0; background: #fff; color: var(--muted); padding: 0.45rem 0.9rem; font: inherit;
+  font-size: 0.92rem; cursor: pointer; border-right: 1px solid var(--line);
+}
+.env-tab:last-child { border-right: 0; }
+.env-tab:hover { background: var(--soft); }
+.env-tab.is-active { background: var(--accent); color: #fff; }
+.variant-pills { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
+.variant-pill {
+  border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px;
+  padding: 0.25rem 0.8rem; font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.variant-pill:hover { border-color: var(--accent); color: var(--accent); }
+.variant-pill.is-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.explorer-plot { margin: 0; }
+.pass-switch { display: flex; align-items: center; gap: 0.35rem; justify-content: flex-end; margin: -0.2rem 0 0.2rem; }
+.pass-label { font-size: 0.8rem; color: var(--muted); margin-right: 0.2rem; }
+.explorer-plot svg { width: 100%; height: auto; display: block; }
+.grid-line { stroke: #edf0f4; stroke-width: 1; }
+.tick-label { font-size: 12px; fill: var(--muted); }
+.axis-label { font-size: 12px; fill: var(--muted); }
+.plot-placeholder { fill: #fafbfc; stroke: #c4cbd8; stroke-dasharray: 6 5; rx: 8; }
+.placeholder-text { font-size: 15px; fill: #8a93a3; }
+.step-marker { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.55; }
+.plot-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; justify-content: center; font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+.legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; }
+
+.checkpoint-control { display: flex; align-items: center; gap: 0.9rem; margin: 0.9rem 0 0.3rem; flex-wrap: wrap; }
+.checkpoint-label { font-weight: 600; font-size: 0.9rem; }
+.checkpoint-readout { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; min-width: 6.5rem; font-size: 0.9rem; }
+.slider-wrap { flex: 1 1 18rem; min-width: 12rem; }
+.slider-wrap input[type=range] { width: 100%; accent-color: var(--accent); }
+.slider-ticks { display: flex; justify-content: space-between; }
+.slider-tick { border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.78rem; cursor: pointer; padding: 0 0.1rem; }
+.slider-tick:hover { color: var(--accent); }
+.explorer-note { font-size: 0.82rem; color: var(--muted); margin: 0.2rem 0 0.8rem; }
+
+.clip-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 0.8rem; max-width: calc(var(--cols, 4) * 15rem); }
+.clip { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #fff; }
+.clip.is-ours { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.clip-media { position: relative; aspect-ratio: 1 / 1; background: #eceff3; }
+.clip-media video { width: 100%; height: 100%; max-width: 100%; object-fit: cover; display: block; }
+.clip-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8a93a3; font-size: 0.85rem; }
+.clip-badge {
+  position: absolute; left: 0.45rem; top: 0.45rem; font-size: 0.72rem; font-weight: 600;
+  padding: 0.12rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.92);
+}
+.clip-badge.is-ok { color: var(--ok); }
+.clip-badge.is-fail { color: var(--fail); }
+.clip-caption { padding: 0.5rem 0.6rem 0.6rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.clip-name { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.92rem; }
+
+/* ---- bibtex + footer ------------------------------------------------------------ */
+pre.bibtex { background: var(--soft); border-radius: var(--radius); font-size: 0.85rem; white-space: pre-wrap; }
+.footer { padding: 2rem 1.5rem; background: #fff; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 768px) {
+  .publication-title { font-size: 1.7rem !important; }
+  .section { padding: 2rem 1rem; }
+  .explorer { padding: 0.8rem; }
+  .clip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; max-width: none; }
+}
+
+/* ---- paper text --------------------------------------------------------------------- */
+.paper-copy { font-size: 1.02rem; line-height: 1.65; }
+.method-copy { max-width: 52rem; margin: 1.4rem auto 0; }
+.paper-figure { margin: 0.5rem 0 0; }
+.figure-caption { font-size: 0.92rem; font-style: italic; margin-top: 0.8rem; }
+.takeaway { font-weight: 600; color: var(--ink); margin: -0.2rem 0 0.5rem; }
+
+/* CarPark clips are the wide arena map (960 x 342), not square */
+.explorer[data-section="carpark"] .clip-grid { max-width: none; }
+.explorer[data-section="carpark"] .clip-media { aspect-ratio: 960 / 342; }
+.explorer[data-section="carpark"] .clip-media video { object-fit: contain; }
+@media (max-width: 768px) {
+  .explorer[data-section="carpark"] .clip-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.method-video video { width: 100%; max-width: 1200px; display: block; margin: 0 auto; border-radius: 14px;
+                      border: 1px solid var(--line); background: #f6f7f9; }
+
+/* teaser (pipeline/teaser): 1920x1080, same frame as the method video */
+.teaser-video video { width: 100%; max-width: 1200px; aspect-ratio: 16 / 9; display: block; margin: 0 auto;
+                      border-radius: 14px; border: 1px solid var(--line); background: #f6f7f9; }

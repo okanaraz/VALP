@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Planning with Value-Aware Learned Goals for Hierarchical Reinforcement Learning (VALP): learning curves and evaluation rollouts at every training checkpoint.">
+  <title>VALP: Value-Aware Latent-Space Planning</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./static/images/favicon-32.png?v=7067527eb1">
+  <link rel="icon" type="image/svg+xml" href="./static/images/favicon.svg?v=a0681dcb8f">
+  <link rel="apple-touch-icon" href="./static/images/apple-touch-icon.png?v=dfc344de65">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="./static/css/index.css?v=785f2f7c7a">
+  <script defer src="./static/js/site-data.js?v=76af2ae533"></script>
+  <script defer src="./static/js/explorer.js?v=ecb18ecc0b"></script>
+</head>
+<body>
+
+<nav class="navbar is-white is-fixed-top" role="navigation" aria-label="main navigation">
+  <div class="container is-max-widescreen">
+    <div class="navbar-brand">
+      <a class="navbar-item brand" href="#top">VALP</a>
+    </div>
+    <div class="navbar-menu is-active">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#abstract">Abstract</a>
+        <a class="navbar-item" href="#method">Method</a>
+        <a class="navbar-item" href="#carpark">CarParking</a>
+        <a class="navbar-item" href="#benchmarks">Benchmarks</a>
+        <a class="navbar-item" href="#variants">Ablations</a>
+        <a class="navbar-item" href="#transfer">Transfer</a>
+        <a class="navbar-item" href="#pusht">Manipulation</a>
+        <a class="navbar-item" href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main id="top" style="padding-top: 3.25rem;">
+
+  <!-- ===================================================================== hero -->
+  <section class="hero paper-hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop has-text-centered">
+        <p class="venue">ICLR 2027</p>
+        <h1 class="title is-1 publication-title">Planning with Value-Aware Learned Goals for Hierarchical Reinforcement Learning</h1>
+        <div class="is-size-5 publication-authors">
+          <span class="author-block">M. Okan Araz<sup>1,2,*</sup>,</span>
+          <span class="author-block">Haldun Balim<sup>1,*,&dagger;</sup>,</span>
+          <span class="author-block">Na Li<sup>1</sup></span>
+        </div>
+        <div class="is-size-6 publication-affiliation">
+          <span class="author-block"><sup>1</sup>Harvard University</span>
+          <span class="author-block"><sup>2</sup>EPFL</span>
+        </div>
+        <div class="publication-notes">
+          <span class="author-block"><sup>*</sup>Equal contribution</span>
+          <span class="author-block"><sup>&dagger;</sup>Corresponding author</span>
+        </div>
+        <div class="publication-links">
+          <a class="button is-dark" aria-disabled="true" title="Coming soon"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span></a>
+          <a class="button is-dark" href="https://github.com/okanaraz/VALP" target="_blank" rel="noopener"><span class="icon"><i class="fab fa-github"></i></span><span>Code</span></a>
+          <a class="button is-dark" href="https://huggingface.co/okanaraz/VALP" target="_blank" rel="noopener"><span class="icon"><i class="fas fa-box-archive"></i></span><span>Checkpoints</span></a>
+          <a class="button is-dark" href="#bibtex"><span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 0.5rem;">
+    <div class="container is-max-widescreen">
+      <figure class="paper-figure teaser-video">
+        <video autoplay muted loop playsinline preload="auto" poster="./static/images/valp-teaser-poster.jpg">
+          <source src="./static/videos/valp-teaser.mp4" type="video/mp4">
+        </video>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================================================================= abstract -->
+  <section class="section" id="abstract">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3 section-title">Abstract</h2>
+      <div class="content paper-copy has-text-justified">
+        <p>
+          Hierarchical reinforcement learning (HRL) decomposes long-horizon decision making across
+          temporal scales, with a high-level policy periodically specifying goals and a low-level
+          controller realizing them through primitive actions. Departing from the conventional use of
+          learned goal-conditioned policies for low-level control, we introduce Value-Aware Latent-Space
+          Planning (VALP), a novel low-level policy-free framework that combines reinforcement learning
+          for strategic decision making with world model-based planning for closed-loop control. VALP
+          learns a compact, value-aware latent space that preserves task-relevant information, in which
+          a high-level policy specifies temporally extended abstract goals, while a model-predictive
+          planner directly synthesizes primitive actions by planning through a learned latent world model
+          toward these objectives. By coupling value-based representation learning and model-based
+          planning, VALP separates learning task-relevant objectives for long-horizon decision making from
+          their realization through short-horizon control. VALP significantly outperforms
+          state-of-the-art HRL methods on long-horizon control tasks. Our findings highlight the
+          importance of a task-relevant communication interface for hierarchical control and demonstrate
+          how reinforcement learning for long-horizon decision making can be effectively combined with
+          world model-based control for goal realization.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== method -->
+  <section class="section" id="method">
+    <div class="container is-max-widescreen">
+      <h2 class="title is-3 section-title has-text-centered">Value-Aware Latent-Space Planning</h2>
+      <figure class="paper-figure method-video">
+        <video autoplay muted loop playsinline preload="auto" poster="./static/images/valp-method-poster.jpg">
+          <source src="./static/videos/valp-method.mp4" type="video/mp4">
+        </video>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================== experiments -->
+  <section class="section section-band" id="results">
+    <div class="container is-max-widescreen">
+      <div class="result-group" id="carpark">
+        <h2 class="title is-3 section-title has-text-centered">CarParking</h2>
+        <div class="explorer" data-section="carpark"></div>
+      </div>
+
+      <div class="result-group" id="benchmarks">
+        <h2 class="title is-3 section-title has-text-centered">Benchmarks</h2>
+        <p class="section-copy">
+          VALP-XY replaces the learned goal representation with the Ant's
+          <i>XY</i> position predictions, a hand-designed goal space that isolates the contribution of
+          value-aware goal learning. HIRO and VALP-XY are not evaluated with image observations, as their
+          goal spaces use position coordinates.
+        </p>
+        <div class="explorer" data-section="benchmarks"></div>
+      </div>
+
+      <div class="result-group" id="variants">
+        <h2 class="title is-3 section-title has-text-centered">Goal Representation and Realization</h2>
+        <p class="section-copy">
+          VALP-DR replaces the value-aware objective with a
+          dynamics-based one following LESSON, keeping all other components unchanged. VALP-RL replaces
+          the model-predictive controller with a learned goal-conditioned low-level policy while keeping
+          the same goal representation.
+        </p>
+        <div class="explorer" data-section="variants"></div>
+      </div>
+
+      <div class="result-group" id="transfer">
+        <h2 class="title is-3 section-title has-text-centered">Goal Representation Transfer</h2>
+        <p class="section-copy">
+          After training, we freeze the goal representation and the low-level control mechanism and retrain
+          only the high-level actor and critic, with the Ant's reset position moved to the opposite side of
+          the environment. For VALP and VALP-DR this freezes the world model and the goal
+          representation. 10M environment steps.
+        </p>
+        <div class="explorer" data-section="transfer"></div>
+      </div>
+
+      <div class="result-group" id="sweep">
+        <h2 class="title is-3 section-title has-text-centered">Horizon and Subgoal Dimension</h2>
+        <div class="explorer" data-section="sweep"></div>
+      </div>
+
+      <div class="result-group" id="pusht">
+        <h2 class="title is-3 section-title has-text-centered">Robotic Manipulation with Pretrained World Models</h2>
+        <p class="section-copy">
+          VALP-WM uses an encoder and latent dynamics model pretrained on an offline dataset and held
+          fixed during online reinforcement learning; TD-MPC2-WM is the flat model-based counterpart with the
+          same frozen world model.
+        </p>
+        <div class="explorer" data-section="pusht"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== bibtex -->
+  <section class="section" id="bibtex">
+    <div class="container is-max-desktop content">
+      <h2 class="title is-3 section-title">BibTeX</h2>
+      <pre class="bibtex"><code>@inproceedings{araz2027valp,
+  title     = {Planning with Value-Aware Learned Goals for Hierarchical Reinforcement Learning},
+  author    = {Araz, M. Okan and Balim, Haldun and Li, Na},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container is-max-desktop has-text-centered">
+    <p>Website adapted from the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> project page template
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</p>
+  </div>
+</footer>
+</body>
+</html>
