@@ -1,71 +1,43 @@
+"""Replay buffers: low-level transitions and high-level segments."""
+
 import pickle
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 
 import jax.tree_util as tree
 import numpy as np
-from jax import ShapeDtypeStruct
 
 
 class Experience(NamedTuple):
+    """A batch of low-level transitions, which train the encoder and latent dynamics."""
     obs: np.ndarray
     action: np.ndarray
-    reward: np.ndarray
-    done: np.ndarray
     next_obs: np.ndarray
-    desired_goal: np.ndarray
-
-    @staticmethod
-    def create_example(obs_dim: int, action_dim: int, desired_goal_dim: int):
-        return Experience(
-            obs=np.zeros((obs_dim,), dtype=np.float32),
-            action=np.zeros((action_dim,), dtype=np.float32),
-            reward=np.zeros((), dtype=np.float32),
-            next_obs=np.zeros((obs_dim,), dtype=np.float32),
-            done=np.zeros((), dtype=np.bool_),
-            desired_goal=np.zeros((desired_goal_dim,), dtype=np.float32),
-        )
-
-    @staticmethod
-    def create(obs, action, reward, terminated, next_obs, desired_goal):
-        return Experience(obs=obs, action=action, reward=reward, done=terminated,
-                          next_obs=next_obs, desired_goal=desired_goal)
 
 
 class HighLevelExperience(NamedTuple):
-    """One high-level segment of ``k`` low-level steps."""
-    start_obs: np.ndarray       # [high_obs_dim]: observation + desired goal
-    start_goal: np.ndarray      # [subgoal_dim]: the displacement
+    """A batch of high-level segments.
+
+    ``start_obs`` and ``final_obs`` are the observation with the desired goal appended,
+    ``start_goal`` the displacement the high level chose at the start, ``reward`` the
+    summed environment reward and ``done`` whether the env terminated in the segment.
+    """
+    start_obs: np.ndarray
+    start_goal: np.ndarray
     reward: np.ndarray
     done: np.ndarray
-    final_obs: np.ndarray       # [high_obs_dim]
-    state_arr: np.ndarray       # [k, obs_dim]
-    action_arr: np.ndarray      # [k, low_action_dim]
-    segment_length: np.ndarray
-
-    @staticmethod
-    def create_example(obs_dim: int, subgoal_dim: int, subgoal_update_frequency: int,
-                       low_action_dim: int, high_obs_dim: int):
-        k = subgoal_update_frequency
-        return HighLevelExperience(
-            start_obs=np.zeros((high_obs_dim,), dtype=np.float32),
-            start_goal=np.zeros((subgoal_dim,), dtype=np.float32),
-            reward=np.zeros((), dtype=np.float32),
-            done=np.zeros((), dtype=np.bool_),
-            final_obs=np.zeros((high_obs_dim,), dtype=np.float32),
-            state_arr=np.zeros((k, obs_dim), dtype=np.float32),
-            action_arr=np.zeros((k, low_action_dim), dtype=np.float32),
-            segment_length=np.zeros((), dtype=np.int32),
-        )
+    final_obs: np.ndarray
 
 
-class _ReplayBuffer:
-    """A ring buffer of NamedTuple samples, one preallocated array per field."""
+class ReplayBuffer:
+    """A fixed-capacity ring buffer holding one array per field of ``example``.
+
+    ``example`` is a NamedTuple of unbatched arrays giving each field's shape and dtype.
+    """
 
     def __init__(self, example, size: int, seed: int = 0) -> None:
-        spec = tree.tree_map(lambda x: ShapeDtypeStruct(x.shape, x.dtype), example)
-        leaves, treedef = tree.tree_flatten(spec)
-        self.buffers = tuple(np.empty((size, *sd.shape), dtype=sd.dtype) for sd in leaves)
-        self.treedef = treedef
+        leaves, self.treedef = tree.tree_flatten(example)
+        self.buffers = tuple(np.empty((size, *leaf.shape), dtype=leaf.dtype)
+                             for leaf in leaves)
         self.rng = np.random.default_rng(seed)
         self.max_len = size
         self.len = 0
@@ -78,6 +50,7 @@ class _ReplayBuffer:
 
         start, end = self.ptr, self.ptr + batch_size
         if end > self.max_len:
+            # Wrap around.
             split, remain = self.max_len - start, end - self.max_len
             for leaf, buf in zip(leaves, self.buffers):
                 buf[start:] = leaf[:split]
@@ -85,6 +58,7 @@ class _ReplayBuffer:
         else:
             for leaf, buf in zip(leaves, self.buffers):
                 buf[start:end] = leaf
+
         self.len = min(self.len + batch_size, self.max_len)
         self.ptr = (self.ptr + batch_size) % self.max_len
 
@@ -94,53 +68,70 @@ class _ReplayBuffer:
         return tree.tree_unflatten(self.treedef, leaves)
 
     def save(self, path) -> None:
+        """Pickle the filled part of the buffer with its pointers."""
         leaves = tuple(buf[:self.len] for buf in self.buffers)
         with open(path, "wb") as f:
             pickle.dump({"leaves": leaves, "len": int(self.len), "ptr": int(self.ptr),
                          "max_len": int(self.max_len)}, f)
 
     @classmethod
+    def _from_leaves(cls, leaves, size):
+        """An empty buffer of capacity ``size`` shaped like the saved ``leaves``."""
+        raise NotImplementedError
+
+    @classmethod
     def load(cls, path: str):
+        """A buffer written by :meth:`save`."""
         with open(path, "rb") as f:
             payload = pickle.load(f)
-        leaves = tuple(payload["leaves"])
-        obj = cls._from_leaves(leaves, payload["max_len"])
+        leaves, saved_len = tuple(payload["leaves"]), int(payload["len"])
+        obj = cls._from_leaves(leaves, max(int(payload["max_len"]), saved_len, 1))
         for i, (src, dst) in enumerate(zip(leaves, obj.buffers)):
             if src.shape[1:] != dst.shape[1:]:
-                raise ValueError(f"replay leaf {i} shape mismatch when loading '{path}': "
-                                 f"saved {src.shape}, expected {dst.shape}")
-            dst[:payload["len"]] = src
-        obj.len = payload["len"]
-        obj.ptr = payload["ptr"] % obj.max_len
+                raise ValueError(
+                    f"Replay leaf {i} shape mismatch when loading '{path}': "
+                    f"saved {src.shape}, expected {dst.shape}")
+            dst[:saved_len] = src
+        obj.len = saved_len
+        obj.ptr = int(payload["ptr"]) % obj.max_len
         return obj
 
-    def __len__(self):
-        return self.len
 
+class ExperienceReplayBuffer(ReplayBuffer):
+    """Low-level transitions (:class:`Experience`)."""
 
-class ExperienceReplayBuffer(_ReplayBuffer):
-    def __init__(self, obs_dim: int, act_dim: int, size: int, seed: int = 0,
-                 desired_goal_dim: int = 2) -> None:
-        super().__init__(Experience.create_example(obs_dim, act_dim, desired_goal_dim),
-                         size, seed)
-
-    @classmethod
-    def _from_leaves(cls, leaves, size):
-        return cls(obs_dim=leaves[0].shape[-1], act_dim=leaves[1].shape[-1], size=size,
-                   desired_goal_dim=leaves[5].shape[-1])
-
-
-class HighLevelReplayBuffer(_ReplayBuffer):
-    def __init__(self, obs_dim: int, subgoal_dim: int, low_action_dim: int, freq: int,
-                 size: int, seed: int = 0, high_obs_dim: Optional[int] = None) -> None:
-        super().__init__(HighLevelExperience.create_example(
-            obs_dim=obs_dim, subgoal_dim=subgoal_dim, subgoal_update_frequency=freq,
-            low_action_dim=low_action_dim,
-            high_obs_dim=obs_dim + subgoal_dim if high_obs_dim is None else high_obs_dim,
-        ), size, seed)
+    def __init__(self, obs_dim: int, act_dim: int, size: int, seed: int = 0) -> None:
+        example = Experience(
+            obs=np.zeros(obs_dim, dtype=np.float32),
+            action=np.zeros(act_dim, dtype=np.float32),
+            next_obs=np.zeros(obs_dim, dtype=np.float32),
+        )
+        super().__init__(example, size, seed)
 
     @classmethod
     def _from_leaves(cls, leaves, size):
-        return cls(obs_dim=leaves[5].shape[-1], subgoal_dim=leaves[1].shape[-1],
-                   low_action_dim=leaves[6].shape[-1], freq=leaves[6].shape[1], size=size,
-                   high_obs_dim=leaves[0].shape[-1])
+        obs, action, _ = leaves
+        return cls(obs_dim=obs.shape[-1], act_dim=action.shape[-1], size=size)
+
+
+class HighLevelReplayBuffer(ReplayBuffer):
+    """High-level segments (:class:`HighLevelExperience`).
+
+    ``high_obs_dim`` is the size of an observation with the desired goal appended.
+    """
+
+    def __init__(self, high_obs_dim: int, subgoal_dim: int, size: int, seed: int = 0) -> None:
+        example = HighLevelExperience(
+            start_obs=np.zeros(high_obs_dim, dtype=np.float32),
+            start_goal=np.zeros(subgoal_dim, dtype=np.float32),
+            reward=np.zeros((), dtype=np.float32),
+            done=np.zeros((), dtype=np.bool_),
+            final_obs=np.zeros(high_obs_dim, dtype=np.float32),
+        )
+        super().__init__(example, size, seed)
+
+    @classmethod
+    def _from_leaves(cls, leaves, size):
+        start_obs, start_goal = leaves[:2]
+        return cls(high_obs_dim=start_obs.shape[-1], subgoal_dim=start_goal.shape[-1],
+                   size=size)
