@@ -1,0 +1,37 @@
+# The paper's ant experiments: name|algo|overrides (hydra, on top of configs/config.yaml).
+# `scripts/paper.py` runs them by name.
+
+# Benchmarks: VALP on the four ant tasks x Dense / Sparse / Image / Large.
+# 5M steps. AntFourRooms is AntMaze-v1 at cell size 2 with 1000-step episodes.
+maze-dense-valp|valp|
+maze-sparse-valp|valp|reward_type=sparse
+maze-image-valp|valp|image_input=True
+maze-large-valp|valp|maze_size_scaling=8
+fourrooms-dense-valp|valp|env_name=AntMaze-v1 maze_size_scaling=2 horizon_scaling=1
+fourrooms-sparse-valp|valp|env_name=AntMaze-v1 maze_size_scaling=2 horizon_scaling=1 reward_type=sparse
+fourrooms-image-valp|valp|env_name=AntMaze-v1 image_input=True maze_size_scaling=2 horizon_scaling=1
+fourrooms-large-valp|valp|env_name=AntMaze-v1 maze_size_scaling=4 horizon_scaling=2
+push-dense-valp|valp|env_name=AntPush-v1
+push-sparse-valp|valp|env_name=AntPush-v1 reward_type=sparse
+push-image-valp|valp|env_name=AntPush-v1 image_input=True
+push-large-valp|valp|env_name=AntPush-v1 maze_size_scaling=8
+fall-dense-valp|valp|env_name=AntFall-v1
+fall-sparse-valp|valp|env_name=AntFall-v1 reward_type=sparse
+fall-image-valp|valp|env_name=AntFall-v1 image_input=True
+fall-large-valp|valp|env_name=AntFall-v1 maze_size_scaling=8
+
+# Goal-representation transfer: load the Dense source run's 5M checkpoint and
+# train on the moved task for 10M steps. @source names the experiment whose run is loaded.
+rumaze-valp|valp|env_name=AntRUMaze-v1 total_steps=10000000 algo.transfer=True algo.transfer_checkpoint_step=5000000 @source=maze-dense-valp
+rfourrooms-valp|valp|env_name=AntRFourRooms-v1 total_steps=10000000 maze_size_scaling=2 horizon_scaling=1 algo.transfer=True algo.transfer_checkpoint_step=5000000 @source=fourrooms-dense-valp
+
+# Horizon and subgoal-dimension ablation on Large AntMaze; defaults H=10, d_g=30
+# are the benchmarks' maze-large run.
+maze-large-h5|valp|maze_size_scaling=8 algo.horizon=5
+maze-large-h15|valp|maze_size_scaling=8 algo.horizon=15
+maze-large-h20|valp|maze_size_scaling=8 algo.horizon=20
+maze-large-h25|valp|maze_size_scaling=8 algo.horizon=25
+maze-large-dg10|valp|maze_size_scaling=8 algo.subgoal_dim=10
+maze-large-dg20|valp|maze_size_scaling=8 algo.subgoal_dim=20
+maze-large-dg40|valp|maze_size_scaling=8 algo.subgoal_dim=40
+maze-large-dg50|valp|maze_size_scaling=8 algo.subgoal_dim=50
