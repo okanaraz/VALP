@@ -1,0 +1,30 @@
+# VALP on the ant maze tasks. Install with `scripts/setup_env.sh`, which also fetches
+# MuJoCo 2.0 and builds mujoco-py; `pip install -r` alone cannot.
+
+# Environments: old gym + mujoco-py on MuJoCo 2.0.
+gym==0.10.9
+mujoco-py==2.0.2.13
+Cython==0.29.37
+glfw==2.10.2
+cffi==1.17.1
+fasteners==0.20
+imageio==2.35.1
+six==1.17.0
+requests
+pyglet==1.5.31
+setuptools==65.5.1
+wheel==0.38.4
+numpy==1.26.4
+
+# JAX side.
+jax[cuda12]==0.6.0
+flax==0.10.2
+orbax-checkpoint==0.10.3
+wandb==0.19.1
+gymnasium==1.2.1
+hydra-core
+coloredlogs
+tensorboard
+tensorboardX
+tqdm
+opencv-python==4.8.1.78

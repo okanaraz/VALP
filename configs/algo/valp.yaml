@@ -1,0 +1,53 @@
+_target_: hrl.algo.VALP
+
+obs_dim:
+act_dim:
+# Segment length: environment steps per subgoal.
+horizon: 10
+# Dimension of the learned goal space (the high-level action).
+subgoal_dim: 30
+# Off-policy correction: number and std of the Gaussian candidates.
+num_of_candidates: 256
+relabel_noise_std: 0.5
+hidden_dims: [256,256,256]
+high_level_reward_scale: 1
+gamma: 0.99
+tau: 0.005
+lr: 3e-4
+alpha_lr: 7e-3
+alpha: 1
+auto_alpha: True
+high_buffer_size: 300000
+low_buffer_size: 1000000
+env_name: ${env_name}
+
+# iCEM planner (Pinneri et al., 2021).
+mppi_population_size: 300
+mppi_num_iterations: 3
+mppi_elite_size: 10
+mppi_alpha: 0.1
+# Initial variance of the action distribution (scalar or one entry per action).
+mppi_init_var: 0.25
+mppi_seed: ${seed}
+mppi_colored_noise_beta: 2.0
+mppi_population_decay: 1.25
+mppi_keep_elites_fraction: 0.3
+mppi_shift_elites_fraction: 0.3
+
+# Latent model.
+latent_dim: 512
+# Polyak rate of the planner's copies of the encoder, dynamics model and goal
+# representation.
+latent_tau: 0.005
+imitator_q_weight: 0.0001
+# Goal representation f(z) = c * tanh((y - mu) / (sigma * c)), with c = goal_repr_scale
+# and running statistics mu, sigma of y.
+goal_repr_scale: 3.0
+goal_repr_stats_momentum: 0.001
+
+# Goal-representation transfer: load the run directory below (the one containing
+# checkpoints/; null step = its latest) and train only the high-level critic, actor and
+# temperature.
+transfer: False
+transfer_checkpoint_path:
+transfer_checkpoint_step:

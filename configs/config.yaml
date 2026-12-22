@@ -1,0 +1,73 @@
+hydra:
+  run:
+    dir: .
+  job_logging:
+    disable_existing_loggers: false
+    root:
+      handlers: []
+  output_subdir: null
+
+
+# VALP on the ant maze tasks.
+#
+#     python scripts/train.py                                    # AntMaze1-v1 (the U-maze)
+#     python scripts/train.py env_name=AntPush-v1
+#     python scripts/train.py env_name=AntFall-v1 seed=1
+#
+# `experiments/paper.txt` lists the paper's experiments; `scripts/paper.py` runs them.
+
+defaults:
+  - _self_
+  - algo: valp
+
+# misc settings
+seed: 0
+use_wandb: True
+wandb_project_name: "VALP"
+# Null uses the wandb default entity.
+wandb_entity: null
+wandb_tag: ''
+wandb_run_name: ''
+
+# The task: AntMaze1-v1 (the U-maze, "AntMaze"), AntMaze-v1 (the four-room maze,
+# "AntFourRooms"), AntPush-v1, AntFall-v1, and the transfer targets AntRUMaze-v1 and
+# AntRFourRooms-v1. See `hrl/envs/maze.py`.
+env_name: "AntMaze1-v1"
+
+# Append a 5x5x3 local top-down view to the observation (29 -> 104 dims) and zero the
+# robot's x/y in it.
+image_input: False
+
+# training settings
+batch_size: 256
+n_train_envs: 10
+n_eval_envs: 10
+total_steps: 5_000_000
+warmup_steps: 10_000
+save_every_n_step: 5_000_000
+# Also save the replay buffers (needed to resume a run with `resume_path`).
+save_buffers: False
+# Run directory. Null is `outputs/<env>/<Algo>/<config hash>`.
+output_dir: null
+log_every_n_step: 10_000
+eval_every_n_step: 50_000
+sample_per_iteration: 1
+update_per_iteration: 1
+record_eval_videos: True
+# Playback rate of the eval videos; null uses the control rate (5 Hz).
+eval_video_fps: 50
+# Distance of the top-down eval camera; null frames the whole maze.
+eval_camera_distance: null
+resume_path:
+resume_step:
+
+# Maze cell size; null is 4.
+maze_size_scaling: null
+
+# Episode length as a multiple of the registered one (500 steps, 1000 for AntMaze-v1 and
+# AntRFourRooms-v1). `auto` is maze_size_scaling / 4.
+horizon_scaling: auto
+
+# Training reward: dense (-0.1 * distance to the goal) or sparse (-1 outside the 1.5
+# success radius, 0 inside). Evaluation always uses the dense reward.
+reward_type: dense
