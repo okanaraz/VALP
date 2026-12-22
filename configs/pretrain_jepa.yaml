@@ -1,0 +1,26 @@
+# Offline JEPA world-model pretraining from images:
+# scripts/pretrain_dynamics.py --config-name pretrain_jepa.
+defaults:
+  - pretrain_dynamics
+  - override dynamics: jepa_cnn
+  - override dataset: pusht_noise_images
+  - _self_
+
+batch_size: 256
+total_steps: 600_000
+eval_every_n_step: 5_000
+save_every_n_step: 25_000
+# Validation scores open-loop latent rollouts on a fixed draw of this many val windows.
+n_eval_windows: 1024
+# Rollout lengths, in model steps, the validation errors are reported at.
+eval_horizons: [1, 5, 10, 20]
+# Windows (or frames) per device call when evaluating.
+eval_batch_size: 256
+# The linear probe from the target embedding to the 8 state features: fit by ridge
+# regression on this many training steps, scored on this many validation steps.
+n_probe_train: 16384
+n_probe_val: 4096
+# Ridge penalty per sample, on standardized embeddings.
+probe_ridge: 1e-3
+# Batches assembled ahead of the training step.
+prefetch: 2

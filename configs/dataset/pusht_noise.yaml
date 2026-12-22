@@ -1,0 +1,13 @@
+# DINO-WM's PushT release, read by hrl/utils/pusht_dataset.py.
+# Names the run directory: outputs/<name>/Statedynamics/<hash>.
+name: pusht_noise
+# The unzipped `pusht_noise` folder of DINO-WM's release (https://osf.io/bmw48),
+# with train/ and val/ inside.
+path: ${oc.env:DATASET_DIR,data}/pusht_noise
+# Actions (PD target minus the agent's position, in pixels) are divided by this.
+# Has to match the RL run's pusht_action_scale.
+action_scale: 100.0
+# Env steps per model step; has to match the RL run's pusht_frameskip.
+frameskip: 1
+# Keep only the first N training episodes; null keeps all.
+max_train_episodes: null

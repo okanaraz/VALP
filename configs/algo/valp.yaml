@@ -2,52 +2,66 @@ _target_: hrl.algo.VALP
 
 obs_dim:
 act_dim:
-# Segment length: environment steps per subgoal.
+# Width of the task goal; null reads it off the env.
+goal_dim:
+# Low-level steps per subgoal.
 horizon: 10
-# Dimension of the learned goal space (the high-level action).
-subgoal_dim: 30
-# Off-policy correction: number and std of the Gaussian candidates.
+# Dimension of the learned goal space and of the high-level action.
+subgoal_dim: 6
+# Off-policy correction: number and std of the candidates around the stored displacement.
 num_of_candidates: 256
 relabel_noise_std: 0.5
 hidden_dims: [256,256,256]
+# Scale of the summed segment reward in the high-level TD target.
 high_level_reward_scale: 1
 gamma: 0.99
 tau: 0.005
 lr: 3e-4
 alpha_lr: 7e-3
 alpha: 1
-auto_alpha: True
+# Entropy target of the high level; null is -subgoal_dim.
+high_target_entropy: 3.0
 high_buffer_size: 300000
 low_buffer_size: 1000000
-env_name: ${env_name}
 
-# iCEM planner (Pinneri et al., 2021).
+# iCEM planner
 mppi_population_size: 300
-mppi_num_iterations: 3
-mppi_elite_size: 10
+mppi_num_iterations: 5
+mppi_elite_size: 30
+# Momentum of the fitted mean and variance.
 mppi_alpha: 0.1
-# Initial variance of the action distribution (scalar or one entry per action).
-mppi_init_var: 0.25
+mppi_init_var: 0.1
 mppi_seed: ${seed}
-mppi_colored_noise_beta: 2.0
+mppi_colored_noise_beta: 3.0
 mppi_population_decay: 1.25
+# Fractions of the elite set kept for the next iteration and shifted to the next step.
 mppi_keep_elites_fraction: 0.3
 mppi_shift_elites_fraction: 0.3
+# Compute dtype of the networks while planning.
+infer_dtype: bfloat16
 
-# Latent model.
+# Latent model
 latent_dim: 512
-# Polyak rate of the planner's copies of the encoder, dynamics model and goal
-# representation.
+# Polyak rate of the planning copies of the encoder, dynamics, goal representation
+# and done head.
 latent_tau: 0.005
+# Weight of the imitator Q on f(z) that trains the goal representation.
 imitator_q_weight: 0.0001
-# Goal representation f(z) = c * tanh((y - mu) / (sigma * c)), with c = goal_repr_scale
-# and running statistics mu, sigma of y.
-goal_repr_scale: 3.0
-goal_repr_stats_momentum: 0.001
 
-# Goal-representation transfer: load the run directory below (the one containing
-# checkpoints/; null step = its latest) and train only the high-level critic, actor and
-# temperature.
-transfer: False
-transfer_checkpoint_path:
-transfer_checkpoint_step:
+# Termination head on z: its loss weight, the share of terminal transitions in its
+# batches, and its weight in the planner's cost.
+done_head: True
+done_loss_weight: 0.001
+done_pos_frac: 0.25
+mppi_done_weight: 1.0
+
+# Hinge on the per-dimension std of the goal head's projection; 0.0 is off.
+goal_repr_min_std: 0.05
+goal_repr_std_weight: 0.001
+
+# Goal head f(z) = scale * tanh((y - mu) / (sigma * scale)), mu and sigma running
+# statistics of its projection y (the variance's rate is goal_repr_var_momentum;
+# null: goal_repr_stats_momentum).
+goal_repr_scale: 5.0
+goal_repr_stats_momentum: 0.01
+goal_repr_var_momentum: 0.001

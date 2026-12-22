@@ -1,0 +1,15 @@
+# VALP-WM from pixels: every env observes the frozen encoding of its last few rendered
+# frames by a JEPA model pretrained offline, and the planner rolls that model's
+# predictor, kept frozen. Everything not set here is valp_wm.yaml's.
+#
+#   python scripts/pretrain_dynamics.py --config-name pretrain_jepa output_dir=outputs/wm-jepa
+#   python scripts/train.py algo=valp_wm_pixels algo.jepa_dynamics_path=outputs/wm-jepa
+defaults:
+  - valp_wm
+  - _self_
+
+# The JEPA pretraining run directory (combined.yaml and checkpoints/). Required.
+jepa_dynamics_path: ???
+# The checkpoint to plan with (null: the latest).
+jepa_dynamics_step: 600000
+state_dynamics_path:

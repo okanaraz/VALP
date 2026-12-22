@@ -1,18 +1,16 @@
-"""Run one of the paper's experiments (``experiments/paper.txt``) by name.
+"""Run one of the paper's PushT experiments (``experiments/paper.txt``) by name.
 
     python scripts/paper.py list
-    python scripts/paper.py cmd maze-dense-valp --seed 0          # print the command
-    python scripts/paper.py run maze-dense-valp --seed 0          # run it here
-    python scripts/paper.py run rumaze-valp --seed 0              # transfer: needs the
-                                                                 # source run's 5M ckpt
+    python scripts/paper.py cmd pusht-state-valp --seed 0     # print the command
+    python scripts/paper.py run wm-state                      # pretrain a world model
+    python scripts/paper.py run pusht-state-valp_wm --seed 0  # plans in wm-state's
 
-Every run writes to ``<out>/<name>-s<seed>`` (default ``outputs/paper``), checkpoints
-every 1M steps and is named ``<name>-s<seed>`` in wandb. A transfer experiment
-(``@source=<name>``) loads the 5M checkpoint of ``<out>/<source>-s<seed>``, i.e. the
-source experiment run with the same seed; ``--source DIR`` points it anywhere else.
+Every run writes to ``<out>/<name>-s<seed>`` (default ``outputs/paper``) and is named
+``<name>-s<seed>`` in wandb. ``@<key>=<name>`` points <key> at the world model that
+``run <name>`` writes; ``--wm DIR`` points it anywhere else, e.g. at a downloaded
+pretrained world model.
 
-Anything after ``--`` is appended to the hydra overrides, e.g.
-``python scripts/paper.py run maze-dense-valp --seed 1 -- use_wandb=False``.
+Anything after ``--`` is appended to the hydra overrides.
 """
 
 import argparse
@@ -31,33 +29,34 @@ def load():
     with open(TABLE) as f:
         for line in f:
             line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            name, algo, overrides = line.split("|", 2)
-            rows[name] = (algo, overrides.split())
+            if line and not line.startswith("#"):
+                name, config, algo, overrides = line.split("|", 3)
+                rows[name] = (config, algo, overrides.split())
     return rows
 
 
-def command(name, seed, out, source=None, extra=()):
+def command(name, seed, out, wm=None, extra=()):
     rows = load()
     if name not in rows:
         sys.exit(f"unknown experiment {name!r}; `python scripts/paper.py list` shows them")
-    algo, overrides = rows[name]
-    args = [f"algo={algo}"]
+    config, algo, overrides = rows[name]
+    pretrain = config.startswith("pretrain")
+    args = ["--config-name", config] + ([f"algo={algo}"] if algo else [])
     for ov in overrides:
-        if ov.startswith("@source="):
-            src = source or op.join(out, f"{ov.split('=', 1)[1]}-s{seed}")
+        if ov.startswith("@"):
+            key, src_name = ov[1:].split("=", 1)
+            src = wm or op.join(out, f"{src_name}-s0")
             if not op.isdir(op.join(src, "checkpoints")):
-                sys.exit(f"{name} transfers from {src}, which has no checkpoints/. Run "
-                         f"{ov.split('=', 1)[1]!r} with --seed {seed} first, or pass "
-                         f"--source <run dir>.")
-            args.append(f"algo.transfer_checkpoint_path={op.abspath(src)}")
+                sys.exit(f"{name} plans in {src}, which has no checkpoints/. Run "
+                         f"{src_name!r} first, or pass --wm <run dir>.")
+            args.append(f"{key}={op.abspath(src)}")
         else:
             args.append(ov)
     run = f"{name}-s{seed}"
     args += [f"seed={seed}", f"output_dir={op.abspath(op.join(out, run))}",
-             "save_every_n_step=1_000_000", f"wandb_run_name={run}", *extra]
-    return [sys.executable, op.join(REPO, "scripts", "train.py"), *args]
+             f"wandb_run_name={run}"]
+    script = "pretrain_dynamics.py" if pretrain else "train.py"
+    return [sys.executable, op.join(REPO, "scripts", script), *args, *extra]
 
 
 def main():
@@ -72,16 +71,15 @@ def main():
     p.add_argument("name", nargs="?")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default=op.join(REPO, "outputs", "paper"))
-    p.add_argument("--source", default=None,
-                   help="transfer only: the source run directory to load")
+    p.add_argument("--wm", default=None, help="the pretrained world model run to plan in")
     a = p.parse_args(argv)
     if a.action == "list":
-        for name, (algo, ov) in load().items():
-            print(f"{name:26s} {algo:8s} {' '.join(ov)}")
+        for name, (config, algo, ov) in load().items():
+            print(f"{name:22s} {config:18s} {algo or '-':15s} {' '.join(ov)}")
         return
     if not a.name:
         p.error("name is required")
-    cmd = command(a.name, a.seed, a.out, a.source, extra)
+    cmd = command(a.name, a.seed, a.out, a.wm, extra)
     if a.action == "cmd":
         print(shlex.join(cmd))
         return
