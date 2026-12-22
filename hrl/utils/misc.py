@@ -1,3 +1,4 @@
+import jax
 import json
 import jax.numpy as jnp
 import hashlib
@@ -23,6 +24,16 @@ def get_optimizer(lr0=2e-4, weight_decay=0.0, gradient_clip_val=1.0):
         optimizer = optax.chain(
             optax.clip_by_global_norm(gradient_clip_val), optimizer)
     return optimizer
+
+
+def delay_target_update(step, vars, target_vars, tau, update_every=1):
+    return jax.lax.cond(
+        step % update_every == 0,
+        lambda target_params: optax.incremental_update(
+            vars, target_params, tau),
+        lambda target_params: target_params,
+        target_vars
+    )
 
 
 def normal_log_prob(value, loc, scale):

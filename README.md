@@ -23,66 +23,49 @@ each goal by planning primitive actions through a learned latent world model, re
 every step. Coupling value-based representation learning with model-based planning separates
 learning what to aim for from how to get there.
 
-This branch has VALP on the ant mazes (AntMaze, AntFourRooms, AntPush, AntFall) and the
-goal-representation transfer experiments. Car parking is on the
-[`carpark`](../../tree/carpark) branch and PushT on [`pusht`](../../tree/pusht).
+This branch has VALP on the car-parking task (`CarParkFinalRaster-v0`): a kinematic-bicycle car
+starts at rest on a start pad at one end of a 30 x 10 m arena and has to reach a sampled parking
+pose (position within 1 m, heading within 0.25 rad).
+The ant experiments are on [`main`](../../tree/main) and PushT on [`pusht`](../../tree/pusht).
 
 ## Installation
 
-The ant tasks run on old `gym`, `mujoco-py` and MuJoCo 2.0, which `pip` alone cannot build. The
-setup script fetches MuJoCo 2.0, builds `mujoco-py` and installs this repo into a conda env:
-
 ```bash
-scripts/setup_env.sh
-conda activate valp
+pip install -r requirements.txt
+pip install -e .
 ```
 
 ## Training
 
+The defaults are the paper's run (horizon 10, a 5-dimensional goal space, 1 m position
+tolerance, 5M steps):
+
 ```bash
-python scripts/train.py                                  # AntMaze (U-maze), dense reward
-python scripts/train.py env_name=AntPush-v1 reward_type=sparse
-python scripts/train.py env_name=AntFall-v1 image_input=True
+python scripts/train.py
+python scripts/train.py seed=1 use_wandb=False
 ```
 
 Settings in `configs/config.yaml` and `configs/algo/valp.yaml` (with an `algo.` prefix, e.g.
-`algo.horizon=15`) can be overridden on the command line in the same way, for example `seed=0`,
-`total_steps=1000000` or `use_wandb=False`. Every evaluation is run on the training goal
-distribution and on the map's fixed goal. The paper's main results use the fixed goal
-(`eval/success_rate_fixed`); the random-goal rate (`eval/success_rate`) is also reported in its
-appendix.
-
-To reproduce the paper's experiments (benchmarks, transfer, and the horizon and goal-dimension
-ablations), run them by name from `experiments/paper.txt`:
-
-```bash
-python scripts/paper.py list
-python scripts/paper.py run maze-large-valp --seed 0
-python scripts/paper.py run rumaze-valp --seed 0         # transfer from maze-dense-valp's run
-```
+`algo.horizon=15`) can be overridden on the command line in the same way. Training uses the
+dense reward; evaluation is scored sparse on goals at the far end of the corridor, and
+`eval/success_rate` is the number the paper reports.
 
 ## Trained models
 
-Trained models are on the Hugging Face Hub at
-[okanaraz/VALP](https://huggingface.co/okanaraz/VALP): `antmaze`, `antfourrooms`, `antpush` and
-`antfall` with dense, sparse, image and large settings, the horizon and goal-dimension ablations
-on Large AntMaze, and the two transfer models, each with a checkpoint every 1M environment
+The paper's model is `carparking` on the Hugging Face Hub at
+[okanaraz/VALP](https://huggingface.co/okanaraz/VALP), with a checkpoint every 1M environment
 steps. The model card describes the files and how to load them.
 
 ## Repository structure
 
 ```
-configs/          config.yaml (run and environment settings) and algo/valp.yaml
-hrl/algo/         VALP and its iCEM planner (valp.py), high level (latent_sac.py), transfer
-hrl/envs/         the ant mazes and their Gymnasium adapter (maze.py)
+configs/          config.yaml (run and car-parking settings) and algo/valp.yaml
+hrl/algo/         VALP: iCEM planner (valp.py) and high level (latent_sac.py)
+hrl/envs/         the car-parking env (car_park_final.py) and its OpenCV renderer
 hrl/trainer/      off-policy training loop and evaluation
 hrl/utils/        replay buffers and vector-env helpers
-scripts/          train.py, paper.py (paper experiments), setup_env.sh
+scripts/train.py  training entry point
 ```
-
-The environment code in `hrl/envs/` is adapted from
-[LESSON](https://github.com/SiyuanLee/LESSON) (`goal_env/mujoco`), itself based on rllab's maze
-environments.
 
 ## Citation
 

@@ -8,13 +8,13 @@ hydra:
   output_subdir: null
 
 
-# VALP on the ant maze tasks.
+# VALP on the car-parking task. The defaults below are the paper's run.
 #
-#     python scripts/train.py                                    # AntMaze1-v1 (the U-maze)
-#     python scripts/train.py env_name=AntPush-v1
-#     python scripts/train.py env_name=AntFall-v1 seed=1
+#     python scripts/train.py
+#     python scripts/train.py seed=1
 #
-# `experiments/paper.txt` lists the paper's experiments; `scripts/paper.py` runs them.
+# Training uses the dense reward; evaluation uses the sparse reward on the env's
+# evaluation goals and logs `eval/success_rate`.
 
 defaults:
   - _self_
@@ -29,14 +29,7 @@ wandb_entity: null
 wandb_tag: ''
 wandb_run_name: ''
 
-# The task: AntMaze1-v1 (the U-maze, "AntMaze"), AntMaze-v1 (the four-room maze,
-# "AntFourRooms"), AntPush-v1, AntFall-v1, and the transfer targets AntRUMaze-v1 and
-# AntRFourRooms-v1. See `hrl/envs/maze.py`.
-env_name: "AntMaze1-v1"
-
-# Append a 5x5x3 local top-down view to the observation (29 -> 104 dims) and zero the
-# robot's x/y in it.
-image_input: False
+env_name: "CarParkFinalRaster-v0"
 
 # training settings
 batch_size: 256
@@ -44,30 +37,54 @@ n_train_envs: 10
 n_eval_envs: 10
 total_steps: 5_000_000
 warmup_steps: 10_000
-save_every_n_step: 5_000_000
+save_every_n_step: 500_000
 # Also save the replay buffers (needed to resume a run with `resume_path`).
 save_buffers: False
-# Run directory. Null is `outputs/<env>/<Algo>/<config hash>`.
+# Null is `outputs/<env>/<Algo>/<hash of algo config + seed>`.
 output_dir: null
-log_every_n_step: 10_000
+log_every_n_step: 5_000
 eval_every_n_step: 50_000
 sample_per_iteration: 1
 update_per_iteration: 1
 record_eval_videos: True
-# Playback rate of the eval videos; null uses the control rate (5 Hz).
-eval_video_fps: 50
-# Distance of the top-down eval camera; null frames the whole maze.
-eval_camera_distance: null
+# Null is the env's control rate, 1/dt.
+eval_video_fps: null
+# Longest side of an eval video, in pixels.
+eval_video_max_size: 320
+# True logs a successful eval rollout if there is one; False logs the first env's.
+eval_video_select_env: False
 resume_path:
 resume_step:
 
-# Maze cell size; null is 4.
-maze_size_scaling: null
+# ---------------------------------------------------------------------------
+# The car-parking task: `CarParkFinalEnv` constructor arguments, plus
+# `max_episode_steps`.
+# ---------------------------------------------------------------------------
 
-# Episode length as a multiple of the registered one (500 steps, 1000 for AntMaze-v1 and
-# AntRFourRooms-v1). `auto` is maze_size_scaling / 4.
-horizon_scaling: auto
+# Car: wheelbase (also the car length) and width in metres, integrator step in
+# seconds, speed limit in metres/second.
+wheelbase: 2.5
+car_width: 1.4
+dt: 0.05
+max_velocity: 5.0
 
-# Training reward: dense (-0.1 * distance to the goal) or sparse (-1 outside the 1.5
-# success radius, 0 inside). Evaluation always uses the dense reward.
-reward_type: dense
+# Interior extent of the arena, in metres.
+maze_width: 30.0
+maze_height: 10.0
+
+# Goal corridor: half width, gap after the start pad and gap before the far wall
+# (null: one car width / one car length).
+goal_corridor_half_width: 4.5
+goal_x_clearance_from_start: null
+corridor_end_margin: null
+
+# Success tolerances on position (m), heading (rad), speed and normalised steering.
+xy_tolerance: 1
+angle_tolerance: 0.25
+velocity_tolerance: 10
+steering_tolerance: 10
+
+# Subtracted from the dense reward when the car leaves the arena.
+punishment_factor: 100.0
+# Episode length.
+max_episode_steps: 500
